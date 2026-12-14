@@ -9,7 +9,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@hono/node-server": "^1.13.0",
+    "@hono/node-server": "^2.1.11",
     "@x402-logistica/shared": "*",
     "@x402/core": "^2.0.0",
     "@x402/evm": "^2.0.0",
