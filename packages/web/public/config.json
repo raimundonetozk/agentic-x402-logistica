@@ -1,0 +1,7 @@
+{
+  "region": "us-east-1",
+  "userPoolId": "us-east-1_EXEMPLO",
+  "clientId": "exemploexemploexemploexemplo",
+  "buyerApiUrl": "https://exemplo.execute-api.us-east-1.amazonaws.com",
+  "sellerUrl": "https://exemplo2.execute-api.us-east-1.amazonaws.com"
+}
