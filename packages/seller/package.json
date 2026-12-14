@@ -1,0 +1,19 @@
+{
+  "name": "@x402-logistica/seller",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/app.ts",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.0",
+    "@x402-logistica/shared": "*",
+    "@x402/core": "^2.0.0",
+    "@x402/evm": "^2.0.0",
+    "@x402/hono": "^2.0.0",
+    "hono": "^4.6.0"
+  }
+}
