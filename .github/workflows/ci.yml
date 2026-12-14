@@ -1,0 +1,66 @@
+name: CI
+
+# Este workflow SÓ valida o código (lint, tipos, testes, build, synth).
+# NÃO existe deploy aqui — nem automático, nem por botão ou aprovação manual.
+# O deploy na AWS é feito exclusivamente na máquina do desenvolvedor (scripts/deploy.sh).
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, tipos, testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Checagem de tipos
+        run: npm run typecheck
+
+      - name: Testes
+        run: npm test
+
+      - name: Build do frontend
+        run: npm run build
+
+      - name: Sintetizar o CloudFormation (sem credenciais, sem deploy)
+        # Usa um endereço fictício apenas para o CDK gerar o template.
+        run: npx cdk synth --quiet -c sellerPayTo=0x1111111111111111111111111111111111111111
+        working-directory: packages/infra
+        env:
+          CDK_DEFAULT_ACCOUNT: "111111111111"
+          CDK_DEFAULT_REGION: us-east-1
+
+  secrets-scan:
+    name: Varredura de segredos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
