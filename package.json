@@ -1,0 +1,42 @@
+{
+  "name": "agentic-x402-logistica",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agente comprador + API vendedora com pagamentos x402 (Base Sepolia) para a trilha Logística",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "build": "npm run build --workspaces --if-present",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "dev:seller": "npm run dev -w @x402-logistica/seller",
+    "dev:buyer": "npm run dev -w @x402-logistica/buyer",
+    "dev:web": "npm run dev -w @x402-logistica/web",
+    "simulate": "tsx scripts/simulate-kpi.ts",
+    "economics": "tsx scripts/economics.ts",
+    "deploy": "bash scripts/deploy.sh",
+    "destroy": "bash scripts/destroy.sh",
+    "cli": "tsx scripts/cli.ts",
+    "wallet:address": "tsx scripts/worker-invoke.ts address",
+    "wallet:smoke": "tsx scripts/worker-invoke.ts smoke",
+    "probe:402": "tsx scripts/probe-402.ts",
+    "access:test": "tsx scripts/access-test.ts",
+    "cases:agent": "tsx scripts/run-cases-agent.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@types/node": "^22.0.0",
+    "eslint": "^9.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^3.0.0"
+  }
+}

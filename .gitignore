@@ -1,0 +1,29 @@
+# dependências e builds
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# CDK
+cdk.out/
+cdk-outputs.json
+
+# segredos — NUNCA versionar
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials
+.aws/
+
+# evidências locais com tokens/dados sensíveis (versione só as versões sanitizadas)
+docs/evidencias/*.local.*
+
+# sistema / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
