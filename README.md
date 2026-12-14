@@ -122,3 +122,5 @@ Simulação de um endpoint (US$ 0,01) na **Base Mainnet**, região us-east-1, vo
 - O código foi validado localmente (lint, tipos, 63 testes, build do frontend, `cdk synth`), mas **o deploy e as compras reais na Base Sepolia precisam ser executados por você** — as evidências em `docs/EVIDENCIAS.md` são preenchidas com a sua execução.
 - O endereço do USDC de teste (`…dCF7e`) e os preços citados em `docs/VIABILIDADE.md` devem ser reconferidos nas fontes oficiais.
 - Facilitador `x402.org` é de testnet; para Mainnet use um facilitador de produção (ex.: CDP).
+
+projeto desenvolvio por raimundo neto
