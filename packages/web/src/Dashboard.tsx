@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import type { Api, BuyerConfig, TaskView } from "./api";
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import type { Api, BuyerConfig, LedgerRow, TaskView } from "./api";
+import { Truck } from "./Brand";
 
 const EXAMPLES: Array<{ titulo: string; texto: string }> = [
   {
@@ -84,14 +85,23 @@ export function Dashboard({ api, email, sellerUrl, onSignOut }: { api: Api; emai
   return (
     <>
       <header className="top">
-        <strong>Agente de Frete x402</strong>
-        <span className="muted grow">Base Sepolia · USDC de teste · dados fictícios</span>
-        <span className="muted">{email}</span>
-        <button className="ghost" onClick={onSignOut}>Sair</button>
+        <div className="top-bar">
+          <span className="brand-name">
+            <Truck className="brand-truck" />
+            <span>Agente de Frete x402</span>
+          </span>
+          <span className="net-note grow">
+            <span className="net-badge">Rede de teste</span>
+            <span className="muted small">Base Sepolia, USDC sem valor real e dados fictícios</span>
+          </span>
+          <span className="muted small who">{email}</span>
+          <button className="ghost" onClick={onSignOut}>Sair</button>
+        </div>
+        <div className="ridges" aria-hidden="true" />
       </header>
 
       <main className="grid">
-        <section className="card">
+        <section className="panel order">
           <h2>Novo pedido</h2>
           <div className="chips">
             {EXAMPLES.map((ex) => (
@@ -130,8 +140,8 @@ export function Dashboard({ api, email, sellerUrl, onSignOut }: { api: Api; emai
           <p className="muted small">Ofertas gratuitas do vendedor: <a href={`${sellerUrl}/ofertas`} target="_blank" rel="noreferrer">/ofertas</a></p>
         </section>
 
-        <section className="card">
-          <h2>Tarefa</h2>
+        <section className="panel task">
+          <h2>Andamento da tarefa</h2>
           {tasks.length > 1 && (
             <select value={selected} onChange={(e) => setSelected(e.target.value)} aria-label="Escolher tarefa">
               {tasks.map((t) => (
@@ -139,35 +149,73 @@ export function Dashboard({ api, email, sellerUrl, onSignOut }: { api: Api; emai
               ))}
             </select>
           )}
-          {!task ? <p className="muted">Envie um pedido para ver o andamento aqui.</p> : <TaskDetail task={task} />}
+          {!task ? (
+            <div className="empty">
+              <Truck className="empty-truck" />
+              <p>Nenhuma tarefa ainda.</p>
+              <p className="muted small">Escolha um exemplo ao lado e envie o pedido. As compras, o gasto e a decisão do agente aparecem aqui.</p>
+            </div>
+          ) : (
+            <TaskDetail task={task} />
+          )}
         </section>
       </main>
     </>
   );
 }
 
-function TaskDetail({ task }: { task: TaskView }) {
+/** Posição (em % do teto) de cada compra confirmada, na ordem em que aconteceram. */
+function stops(ledger: LedgerRow[], budget: number): number[] {
+  if (budget <= 0) return [];
+  let acc = 0;
+  return ledger
+    .filter((l) => l.status === "confirmed")
+    .map((l) => {
+      acc += Number(l.amountUsdc);
+      return Math.min(100, (acc / budget) * 100);
+    });
+}
+
+function RouteMeter({ task }: { task: TaskView }) {
   const budget = Number(task.budgetUsdc);
-  const pct = budget > 0 ? Math.min(100, (Number(task.spentUsdc) / budget) * 100) : 0;
+  const spent = Number(task.spentUsdc);
+  const pct = budget > 0 ? Math.min(100, (spent / budget) * 100) : 0;
+  return (
+    <div className="meter" style={{ "--p": pct } as CSSProperties}>
+      <div className="meter-head">
+        <span>
+          Gasto <strong>{task.spentUsdc}</strong> USDC
+        </span>
+        <span className="muted">{budget > 0 ? `teto ${task.budgetUsdc}` : "compras desativadas (teto 0)"}</span>
+      </div>
+      <div className="meter-road" role="progressbar" aria-label="Gasto em relação ao teto" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+        <Truck className="meter-truck" />
+        <div className="meter-track">
+          <div className="meter-fill" />
+          {stops(task.ledger, budget).map((at, i) => (
+            <span key={i} className="meter-stop" style={{ left: `${at}%` }} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TaskDetail({ task }: { task: TaskView }) {
   return (
     <div className="stack">
       <div className="row">
         <span className={`badge ${task.status}`}>{task.status === "running" ? "em execução…" : task.status === "completed" ? "concluída" : "falhou"}</span>
-        <span className="muted small">{task.taskId.slice(0, 8)}</span>
+        <span className="muted small">pedido {task.taskId.slice(0, 8)}</span>
       </div>
 
-      <div>
-        <div className="row between small">
-          <span>Gasto <strong>{task.spentUsdc}</strong> USDC</span>
-          <span className="muted">teto {task.budgetUsdc}</span>
-        </div>
-        <div className="bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${pct}%` }} /></div>
-      </div>
+      <RouteMeter task={task} />
 
       {task.decision && (
         <div className="decision">
-          <strong>{task.decision.transportadora ?? "Nenhuma transportadora atende ao pedido"}</strong>
-          {task.decision.precoBRL !== null && <span> · R$ {task.decision.precoBRL.toFixed(2)}</span>}
+          <span className="muted small">Decisão do agente</span>
+          <strong className="carrier">{task.decision.transportadora ?? "Nenhuma transportadora atende ao pedido"}</strong>
+          {task.decision.precoBRL !== null && <span className="price">R$ {task.decision.precoBRL.toFixed(2)}</span>}
           {task.decision.entregaPrevista && <div className="muted small">Entrega prevista: {new Date(task.decision.entregaPrevista).toLocaleString("pt-BR")}</div>}
         </div>
       )}
@@ -196,7 +244,7 @@ function TaskDetail({ task }: { task: TaskView }) {
         </>
       )}
 
-      <h3>Andamento</h3>
+      <h3>Passo a passo do agente</h3>
       <ol className="timeline">
         {task.events.map((ev, i) => (
           <li key={i} className={ev.type}>
