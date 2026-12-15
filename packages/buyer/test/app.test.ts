@@ -52,6 +52,20 @@ describe("acesso ao buyer (Cognito)", () => {
     expect((await app.request("/health")).status).toBe(200);
   });
 
+  it("preflight CORS (OPTIONS) responde 204 sem token e não cria nada; a rota real continua exigindo token", async () => {
+    const { app, store, dispatch, post } = setup();
+    for (const path of ["/tasks", "/tasks/abc", "/config"]) {
+      const res = await app.request(path, {
+        method: "OPTIONS",
+        headers: { origin: "http://localhost:5173", "access-control-request-method": "POST", "access-control-request-headers": "authorization" },
+      });
+      expect(res.status, `OPTIONS ${path}`).toBe(204);
+    }
+    expect(store.size).toBe(0);
+    expect(dispatch).not.toHaveBeenCalled();
+    expect((await post({ message: "oi" })).status).toBe(401);
+  });
+
   it("com token válido: HTTP 202, tarefa 'running' criada e disparada uma vez", async () => {
     const { store, dispatch, post } = setup();
     const res = await post({ message: "Preciso entregar até sexta às 12h" }, "token-alice");

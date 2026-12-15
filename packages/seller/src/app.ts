@@ -26,6 +26,11 @@ export interface SellerConfig {
   facilitatorUrl?: string;
   /** Permite injetar um facilitador falso nos testes. */
   facilitator?: FacilitatorClient;
+  /**
+   * Registro das recusas de pagamento (padrão: uma linha JSON no console, que vai para o CloudWatch).
+   * Só carrega motivos públicos — nunca a assinatura nem o corpo do pagamento.
+   */
+  log?: (evento: Record<string, unknown>) => void;
 }
 
 export function sellerConfigFromEnv(env: Record<string, string | undefined> = process.env): SellerConfig {
@@ -97,6 +102,33 @@ export function createSellerApp(config: SellerConfig): Hono {
   /* ----------------------- proteção x402 (v2) ------------------------- */
   const facilitator = config.facilitator ?? new HTTPFacilitatorClient({ url: config.facilitatorUrl ?? FACILITATOR_TESTNET_URL });
   const resourceServer = new x402ResourceServer(facilitator).register(NETWORK, new ExactEvmScheme());
+
+  // Sem isto, uma recusa de pagamento devolve 402 sem deixar rastro. Aqui registramos o MOTIVO.
+  const log = config.log ?? ((evento) => console.warn(JSON.stringify(evento)));
+  const resumo = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300);
+  resourceServer
+    .onAfterVerify(async ({ result, requirements }) => {
+      if (!result.isValid) {
+        log({
+          evento: "x402_verificacao_recusada",
+          motivo: result.invalidReason,
+          mensagem: result.invalidMessage,
+          pagador: result.payer,
+          valor: requirements.amount,
+        });
+      }
+    })
+    .onVerifyFailure(async ({ error }) => {
+      log({ evento: "x402_verificacao_falhou", erro: resumo(error) });
+    })
+    .onAfterSettle(async ({ result }) => {
+      if (!result.success) {
+        log({ evento: "x402_liquidacao_recusada", motivo: result.errorReason, mensagem: result.errorMessage, pagador: result.payer });
+      }
+    })
+    .onSettleFailure(async ({ error }) => {
+      log({ evento: "x402_liquidacao_falhou", erro: resumo(error) });
+    });
 
   const routes: RoutesConfig = Object.fromEntries(
     PAID_OFFERS.map((o) => [

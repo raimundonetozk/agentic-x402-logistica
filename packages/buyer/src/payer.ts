@@ -146,7 +146,8 @@ export class Payer {
           ctx.reserved = false;
           await this.opts.onLedgerChange?.();
         }
-        return { status: "error", reason: `O vendedor respondeu HTTP ${res.status}.` } as const;
+        const detail = await describeFailure(res);
+        return { status: "error", reason: `O vendedor respondeu HTTP ${res.status}${detail ? ` (${detail})` : ""}.` } as const;
       } catch (err) {
         if (ctx.blocked) return { status: "blocked", ...ctx.blocked } as const;
         const reason = err instanceof Error ? err.message : String(err);
@@ -160,4 +161,25 @@ export class Payer {
       }
     });
   }
+}
+
+/** Motivo da recusa, vindo do próprio vendedor/facilitador (sem segredos), para diagnóstico. */
+async function describeFailure(res: Response): Promise<string> {
+  const parts: string[] = [];
+  try {
+    const header = res.headers.get("payment-required");
+    if (header) {
+      const decoded = JSON.parse(Buffer.from(header, "base64").toString("utf8")) as { error?: unknown };
+      if (typeof decoded.error === "string") parts.push(decoded.error);
+    }
+  } catch {
+    /* cabeçalho ausente ou ilegível: ignora */
+  }
+  try {
+    const text = (await res.text()).trim();
+    if (text) parts.push(text);
+  } catch {
+    /* corpo ilegível: ignora */
+  }
+  return parts.join(" | ").replace(/\s+/g, " ").slice(0, 300);
 }

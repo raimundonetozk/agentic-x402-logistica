@@ -2,6 +2,9 @@ import type { Tool } from "@aws-sdk/client-bedrock-runtime";
 import { ZodError } from "zod";
 import {
   CITY_CODES,
+  ECONOMY_MIN_DAYS,
+  EXPRESS_CITIES,
+  EXPRESS_MIN_HOURS,
   EconomyRequestSchema,
   ExpressRequestSchema,
   PunctualityQuerySchema,
@@ -19,6 +22,11 @@ const shipmentProps = {
   pesoKg: { type: "number", description: "Peso total em kg." },
   volumeM3: { type: "number", description: "Volume total em m³." },
   prontoEm: { type: "string", description: "Quando a carga fica pronta para coleta, ISO 8601 com offset (ex.: 2026-12-10T14:00:00-03:00)." },
+  prazo: {
+    type: "string",
+    description:
+      "Prazo final de entrega pedido pelo cliente, ISO 8601 com offset. Informe sempre: o sistema usa para recusar, sem cobrar, consultas que os dados gratuitos já mostram inúteis.",
+  },
 };
 
 /** Ferramentas expostas ao modelo. NENHUMA aceita teto/orçamento como argumento. */
@@ -91,6 +99,35 @@ export interface ToolOutcome {
   decision?: AgentDecision;
 }
 
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * Trava determinística (sem custo): se os limites PUBLICADOS gratuitamente já mostram que a consulta não
+ * pode ajudar, a compra nem é tentada. Devolve o motivo, ou null se a compra faz sentido.
+ */
+export function freeDataVerdict(
+  offerId: "rede-economica" | "rede-expressa",
+  req: { origem: string; destino: string; prontoEm: string },
+  prazoIso: unknown,
+): string | null {
+  if (offerId === "rede-expressa") {
+    const covered = (EXPRESS_CITIES as readonly string[]).includes(req.origem) && (EXPRESS_CITIES as readonly string[]).includes(req.destino);
+    if (!covered) return "A rede expressa não cobre esta rota (dado publicado nas ofertas gratuitas).";
+  }
+  if (typeof prazoIso !== "string") return null;
+  const prazo = new Date(prazoIso).getTime();
+  const pronto = new Date(req.prontoEm).getTime();
+  if (Number.isNaN(prazo) || Number.isNaN(pronto)) return null;
+  const horas = (prazo - pronto) / HOUR_MS;
+  if (offerId === "rede-economica" && horas < ECONOMY_MIN_DAYS * 24) {
+    return `O prazo disponível (${horas.toFixed(0)} h) é menor que o mínimo publicado da rede econômica (${ECONOMY_MIN_DAYS} dias).`;
+  }
+  if (offerId === "rede-expressa" && horas < EXPRESS_MIN_HOURS) {
+    return `O prazo disponível (${horas.toFixed(0)} h) é menor que o mínimo publicado da rede expressa (${EXPRESS_MIN_HOURS} h).`;
+  }
+  return null;
+}
+
 const jsonInit = (body: unknown): RequestInit => ({
   method: "POST",
   headers: { "content-type": "application/json" },
@@ -127,6 +164,18 @@ export async function executeTool(name: string, input: unknown, deps: ToolDeps):
     return { status: "erro", motivo: r.reason, saldoRestanteUsdc: saldo() };
   };
 
+  // Compra evitada: nada é reservado, assinado nem cobrado.
+  const skipped = async (offerId: "rede-economica" | "rede-expressa", motivo: string) => {
+    await onEvent({ type: "info", message: `Compra evitada (${offerId}): ${motivo} Gasto: 0.` });
+    return {
+      status: "desnecessario",
+      motivo,
+      custoUsdc: "0",
+      saldoRestanteUsdc: saldo(),
+      orientacao: "Os dados gratuitos já respondem. Não compre esta oferta: decida com o que já tem (registrar_decisao).",
+    };
+  };
+
   try {
     switch (name) {
       case "consultar_ofertas_gratis": {
@@ -136,10 +185,14 @@ export async function executeTool(name: string, input: unknown, deps: ToolDeps):
       }
       case "cotar_rede_economica": {
         const req = EconomyRequestSchema.parse(input);
+        const motivo = freeDataVerdict("rede-economica", req, (input as Record<string, unknown>).prazo);
+        if (motivo) return { result: await skipped("rede-economica", motivo) };
         return { result: await paid("rede-economica", `${sellerUrl}${getOffer("rede-economica").path}`, jsonInit(req)) };
       }
       case "cotar_rede_expressa": {
         const req = ExpressRequestSchema.parse(input);
+        const motivo = freeDataVerdict("rede-expressa", req, (input as Record<string, unknown>).prazo);
+        if (motivo) return { result: await skipped("rede-expressa", motivo) };
         return { result: await paid("rede-expressa", `${sellerUrl}${getOffer("rede-expressa").path}`, jsonInit(req)) };
       }
       case "consultar_pontualidade": {

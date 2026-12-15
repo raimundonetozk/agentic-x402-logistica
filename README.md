@@ -50,7 +50,7 @@ npm run check     # lint + tipos + testes (63) + build
 ### Pull Request com workflow
 Todo código entra por Pull Request e o **GitHub Actions** (`.github/workflows/ci.yml`) roda lint, tipos, testes, build do frontend, `cdk synth` e varredura de segredos — **sem credenciais AWS e sem deploy**. Passo a passo de repositório, proteção da `main` e fluxo de PR: [`docs/GITHUB.md`](docs/GITHUB.md).
 
-- PR de exemplo com o workflow verde: https://github.com/raimundonetozk/agentic-x402-logistica/pull/9
+- PR de exemplo com o workflow verde: **LINK-DO-PR-AQUI** *(preencher após abrir o PR)*
 
 ### Deploy manual na AWS (CDK)
 > O deploy **não** é feito por CI/CD (nem por botão ou aprovação): é executado no terminal por quem tem credenciais.
@@ -96,7 +96,7 @@ Textos exatos, resultados esperados e campos para registrar o que o agente real 
 
 | Cenário | Pedido / teto | Resultado |
 |---|---|---|
-| **Compra útil** | CGR→JPA, 5 kg, prazo 17/12, tolerância R$ 15 · teto **0,05** | Compra econômica (0,01) + pontualidade (0,02); escolhe **TransVerde R$ 31,03 (93,1%)** em vez da RotaBarata R$ 24,42 (77,5%). O dado pago que mudou a resposta: **pontualidade**. Com tolerância R$ 0 fica com a mais barata; com prazo no mesmo dia e tolerância R$ 5, a **Relâmpago Log** (R$ 84,93, 95%) atende melhor que a JatoExpress (R$ 83,53, 92,3%). |
+| **Compra útil** | CGR→REC, 10 kg, pronta 10/12 14h, prazo 11/12 12h, tolerância R$ 10 · teto **0,05** | Recusa a rede econômica antes de pagar (prazo de 22 h < 2 dias), compra a expressa (0,03) e a pontualidade (0,02); escolhe a **Relâmpago Log R$ 84,93 (95%)** em vez da JatoExpress R$ 83,53 (92,3%): R$ 1,40 a mais, dentro da tolerância. O dado pago que mudou a resposta: **pontualidade**. Sem ela, a mais barata (JatoExpress) seria escolhida. Evidência real: [`docs/EVIDENCIAS.md`](docs/EVIDENCIAS.md) §4.1. |
 | **Teto insuficiente** | CGR→REC, mesmo dia, tolerância R$ 20 · tetos **0,05** e **0,03** | 0,05: expressa + pontualidade → Relâmpago Log. 0,03: após gastar 0,03 na expressa, a consulta de 0,02 é **bloqueada antes da assinatura** (`INSUFFICIENT_BUDGET`), mesmo se o chat "autorizar mais"; decide pela JatoExpress R$ 83,53. |
 | **Dados gratuitos suficientes** | CGR→CGB, prazo de ~33 h · teto 0,05 | **Gasto 0**: a expressa não cobre Cuiabá e a econômica exige ≥ 2 dias (informação gratuita de `/ofertas`). |
 
@@ -122,5 +122,3 @@ Simulação de um endpoint (US$ 0,01) na **Base Mainnet**, região us-east-1, vo
 - O código foi validado localmente (lint, tipos, 63 testes, build do frontend, `cdk synth`), mas **o deploy e as compras reais na Base Sepolia precisam ser executados por você** — as evidências em `docs/EVIDENCIAS.md` são preenchidas com a sua execução.
 - O endereço do USDC de teste (`…dCF7e`) e os preços citados em `docs/VIABILIDADE.md` devem ser reconferidos nas fontes oficiais.
 - Facilitador `x402.org` é de testnet; para Mainnet use um facilitador de produção (ex.: CDP).
-
-projeto desenvolvio por raimundo neto

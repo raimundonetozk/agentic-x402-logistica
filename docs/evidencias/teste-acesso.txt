@@ -1,0 +1,20 @@
+
+> agentic-x402-logistica@1.0.0 access:test
+> tsx scripts/access-test.ts
+
+Tarefas do convidado ANTES: 0
+
+[1] POST /tasks SEM token
+    → HTTP 401 Bearer
+    esperado: 401 → OK
+
+[1b] GET /config SEM token e POST /tasks com token INVÁLIDO
+    /config sem token → 401; /tasks com token inválido → 401 (esperado 401 e 401)
+
+Tarefas do convidado DEPOIS das chamadas negadas: 0  (OK, nada foi criado)
+
+[2] POST /tasks COM token de convidado
+    → HTTP 202 {"taskId":"d2d838c2-205b-45cd-8183-5fc6878b6410","status":"running","budgetUsdc":"0.05"}
+    status da tarefa: running; eventos: 1
+
+Guarde esta saída em docs/EVIDENCIAS.md (item Teste de acesso).

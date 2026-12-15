@@ -1,0 +1,52 @@
+$ npm run wallet:smoke
+
+> agentic-x402-logistica@1.0.0 wallet:smoke
+> tsx scripts/worker-invoke.ts smoke
+
+{
+  "buyer": "0xbC94A3Bf6872E1B28d26e126BdBEB0be223022e7",
+  "result": {
+    "status": "purchased",
+    "data": {
+      "rede": "economica",
+      "moeda": "BRL",
+      "cotacoes": [
+        {
+          "transportadora": "RotaBarata",
+          "precoBRL": 32.08,
+          "prazoDias": 2,
+          "entregaPrevistaAte": "2026-12-12T18:00:00-03:00"
+        },
+        {
+          "transportadora": "EcoCargas",
+          "precoBRL": 33.94,
+          "prazoDias": 2,
+          "entregaPrevistaAte": "2026-12-12T18:00:00-03:00"
+        },
+        {
+          "transportadora": "TransVerde",
+          "precoBRL": 37.05,
+          "prazoDias": 2,
+          "entregaPrevistaAte": "2026-12-12T18:00:00-03:00"
+        }
+      ]
+    },
+    "txHash": "0xde82085a9e3ecf92eb01549c3d40312b11083f9a7a6060c27df675a82bb56113",
+    "amountAtomic": "10000"
+  },
+  "explorer": "https://sepolia.basescan.org/tx/0xde82085a9e3ecf92eb01549c3d40312b11083f9a7a6060c27df
+675a82bb56113",
+  "ledger": {
+    "capAtomic": "10000",
+    "entries": [
+      {
+        "id": "8f410eee-9597-4434-b926-34f69c6cc229",
+        "offerId": "rede-economica",
+        "amountAtomic": "10000",
+        "status": "confirmed",
+        "at": "2026-12-15T17:32:35.130Z",
+        "txHash": "0xde82085a9e3ecf92eb01549c3d40312b11083f9a7a6060c27df675a82bb56113"
+      }
+    ]
+  }
+}
