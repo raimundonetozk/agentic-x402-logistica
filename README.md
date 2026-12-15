@@ -16,7 +16,7 @@ Duas pontas de um mesmo negócio, na AWS, com pagamentos **x402 v2** em **USDC d
 ## Arquitetura
 
 ```
- Navegador ── CloudFront ── S3 (React + Vite)
+ Navegador local (React + Vite, localhost:5173)
      │ login (Cognito, só por convite)
      ▼
  API Gateway (buyer) ──► Lambda API  ── valida token de ACESSO em /config e /tasks*
@@ -64,7 +64,7 @@ npm run wallet:address                          # endereço público da carteira
 ```
 
 ### Acionar com os serviços locais desligados
-Nada local é necessário: pare qualquer `npm run dev:*` e use apenas a URL do CloudFront (`WebUrl` em `cdk-outputs.json`) — ou a CLI, que chama a **API implantada**:
+O backend inteiro roda na AWS. Com os serviços locais desligados (sem `npm run dev:seller` nem `dev:buyer`), use a CLI, que chama a **API implantada**. A tela é opcional: `npm run web:config` + `npm run dev:web` abre só o navegador local, apontando para a AWS:
 ```bash
 npm run cli -- --message "Preciso enviar 10 kg (0,05 m³) de CGR para REC ..." --budget 0.05
 ```

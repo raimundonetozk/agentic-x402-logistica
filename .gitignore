@@ -27,3 +27,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# staging do site para a Lambda web (gerado no synth)
+packages/infra/.web-asset/

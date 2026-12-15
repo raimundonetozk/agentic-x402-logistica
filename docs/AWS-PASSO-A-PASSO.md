@@ -57,9 +57,18 @@ BOOTSTRAP=1 bash scripts/deploy.sh                     # a 1ª vez usa BOOTSTRAP
 
 O que acontece: o script confere a conta, roda `npm run check`, faz `cdk bootstrap` (1ª vez) e `cdk deploy`. O CDK mostra um **resumo das permissões IAM** e pergunta `Do you wish to deploy these changes (y/n)?` → leia e responda `y`.
 
-Ao final, os endereços ficam em **`cdk-outputs.json`** (ignorado pelo Git). Você verá `WebUrl` (frontend CloudFront), `BuyerApiUrl`, `SellerUrl`, `UserPoolId`, `UserPoolClientId`, `KmsKeyId`, `PaymentWorkerName`.
+Ao final, os endereços ficam em **`cdk-outputs.json`** (ignorado pelo Git). Você verá `WebUrl` (texto informativo: o site roda local, veja 6.6), `BuyerApiUrl`, `SellerUrl`, `UserPoolId`, `UserPoolClientId`, `KmsKeyId`, `PaymentWorkerName`.
 
 Depois do primeiro deploy, os próximos são só `bash scripts/deploy.sh`.
+
+**Conta sem permissão para CloudFront?** (SCP com `explicit deny`, como na conta do desafio.) Por isso o projeto **não usa CloudFront**: por padrão o site abre no seu computador (`-c webHosting=local`) e o backend todo fica na AWS. Opções: `-c webHosting=lambda` hospeda o site numa Lambda (precisa de `npm run build` antes) e `-c webHosting=cloudfront` usa CloudFront em contas que permitam.
+
+**Bootstrap próprio (quando o `CDKToolkit` padrão da conta está quebrado):**
+```bash
+export CDK_QUALIFIER=x402lab
+BOOTSTRAP=1 bash scripts/deploy.sh
+```
+O script então usa `--qualifier x402lab` e a stack `CDKToolkit-x402lab`.
 
 ## 6. Depois do deploy
 
@@ -109,7 +118,7 @@ Coloque `CLI_USERNAME` e `CLI_PASSWORD` no seu `.env` (que o Git ignora). No nav
 
 ### 6.6 Usar o frontend
 
-Abra `WebUrl` → entre com o convidado → escolha um exemplo → **Opções avançadas** → defina o teto (padrão 0,05) → envie. A tela acompanha a tarefa, mostra as compras (com link do BaseScan) e as bloqueadas.
+Rode `npm run web:config` e `npm run dev:web`, abra http://localhost:5173 → entre com o convidado → escolha um exemplo → **Opções avançadas** → defina o teto (padrão 0,05) → envie. A tela acompanha a tarefa, mostra as compras (com link do BaseScan) e as bloqueadas.
 
 ### 6.7 Teste de acesso (401)
 
@@ -141,5 +150,5 @@ Remove a stack (a chave KMS fica em *pending deletion* por 7 dias, comportamento
 | Tarefa termina `failed` com erro de Bedrock/AccessDenied no modelo | Passo 3 (acesso ao modelo) incompleto, ou região diferente de `us-east-1`. |
 | `402` mas a compra falha na liquidação | Carteira sem USDC de teste (passo 6.2) ou facilitador de testes fora do ar; tente de novo em alguns minutos. |
 | Login da CLI recusado | Usuário com senha temporária: use o `admin-set-user-password --permanent` do 6.5. |
-| Frontend em branco após deploy | Aguarde 1–2 min (CloudFront) e force recarregar (Ctrl+F5). |
+| Frontend em branco após deploy | Rode `npm run web:config`, reinicie o `npm run dev:web` e force o recarregamento (Ctrl+F5). |
 | `401` mesmo com token | Use o **access token** (a CLI já usa); o ID token não é aceito. |

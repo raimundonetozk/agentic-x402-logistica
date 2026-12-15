@@ -18,6 +18,7 @@ export interface DeployConfig {
   region: string;
   buyerApiUrl: string;
   sellerUrl: string;
+  userPoolId: string;
   userPoolClientId: string;
   paymentWorkerName: string;
 }
@@ -39,6 +40,7 @@ export function loadConfig(): DeployConfig {
     region: process.env.AWS_REGION ?? "us-east-1",
     buyerApiUrl: pick("BUYER_API_URL", "BuyerApiUrl"),
     sellerUrl: pick("SELLER_URL", "SellerUrl"),
+    userPoolId: pick("USER_POOL_ID", "UserPoolId"),
     userPoolClientId: pick("USER_POOL_CLIENT_ID", "UserPoolClientId"),
     paymentWorkerName: pick("PAYMENT_WORKER_NAME", "PaymentWorkerName"),
   };
