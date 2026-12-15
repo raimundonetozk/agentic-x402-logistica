@@ -61,6 +61,10 @@ export function createBuyerApp(deps: BuyerAppDeps): Hono<AuthEnv> {
 
   app.get("/health", (c) => c.json({ ok: true }));
 
+  // Pré-verificação (preflight) de CORS do navegador: não leva credenciais, não lê nem cria nada.
+  // Precisa responder 2xx ANTES da autenticação; as demais rotas continuam exigindo token.
+  app.options("*", (c) => c.body(null, 204));
+
   // Tudo que cria tarefa, configura teto ou aciona o buyer exige token válido.
   app.use("/config", auth);
   app.use("/tasks", auth);

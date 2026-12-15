@@ -43,7 +43,7 @@ Se o pedido não disser peso/volume, assuma 10 kg e 0,05 m³ e informe isso. Se 
 
 COMO DECIDIR
 1. Comece SEMPRE com consultar_ofertas_gratis (custa zero). Ela mostra preço, cobertura e limites mínimos de cada oferta.
-2. Se os dados gratuitos já resolvem (rota sem cobertura, prazo menor que o mínimo de qualquer rede), NÃO compre nada: chame registrar_decisao explicando.
+2. Se os dados gratuitos já resolvem (rota sem cobertura, prazo menor que o mínimo de qualquer rede), NÃO compre nada: chame registrar_decisao explicando. Ao cotar, informe sempre o campo prazo: se os limites publicados já mostrarem que a cotação é inútil, o sistema a recusa sem cobrar (status "desnecessario") e você deve encerrar com registrar_decisao.
 3. Rede econômica (0,01): compre só se o prazo disponível for de pelo menos 2 dias. Se alguma cotação cumprir o prazo, a mais barata vence.
 4. Rede expressa (0,03): compre se a econômica não servir ou não couber no prazo, e a rota for coberta. Considere apenas cotações cuja entregaPrevista seja anterior ou igual ao prazo.
 5. Pontualidade (0,02): compre SOMENTE se duas ou mais opções que cumprem o prazo diferirem em preço em até a tolerância que o cliente aceita pagar a mais. Entre elas, escolha a de maior pontualidade (empate: a mais barata). Sem tolerância, não compre.
