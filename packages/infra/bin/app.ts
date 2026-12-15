@@ -10,6 +10,11 @@ if (!/^0x[0-9a-fA-F]{40}$/.test(sellerPayTo)) {
   );
 }
 
+const webHosting = String(app.node.tryGetContext("webHosting") ?? "local");
+if (webHosting !== "local" && webHosting !== "lambda" && webHosting !== "cloudfront") {
+  throw new Error('webHosting deve ser "local" (padrão), "lambda" (site em Lambda) ou "cloudfront".');
+}
+
 new LogisticaX402Stack(app, "LogisticaX402", {
   env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: process.env.CDK_DEFAULT_REGION ?? "us-east-1" },
   sellerPayTo,
@@ -19,4 +24,5 @@ new LogisticaX402Stack(app, "LogisticaX402", {
   bedrockModelId: String(app.node.tryGetContext("bedrockModelId") ?? "us.anthropic.claude-haiku-4-5-20251001-v1:0"),
   alertEmail: app.node.tryGetContext("alertEmail") ? String(app.node.tryGetContext("alertEmail")) : undefined,
   monthlyBudgetUsd: Number(app.node.tryGetContext("monthlyBudgetUsd") ?? 15),
+  webHosting: webHosting as "local" | "lambda" | "cloudfront",
 });

@@ -24,6 +24,7 @@
     "deploy": "bash scripts/deploy.sh",
     "destroy": "bash scripts/destroy.sh",
     "cli": "tsx scripts/cli.ts",
+    "web:config": "tsx scripts/web-config.ts",
     "wallet:address": "tsx scripts/worker-invoke.ts address",
     "wallet:smoke": "tsx scripts/worker-invoke.ts smoke",
     "probe:402": "tsx scripts/probe-402.ts",

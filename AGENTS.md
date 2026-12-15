@@ -11,7 +11,7 @@ Idioma de código, comentários, commits e docs: **português do Brasil** (nomes
 | `packages/seller` | API vendedora (Hono) com 3 rotas pagas via x402 + `/ofertas` e `/health` gratuitos |
 | `packages/buyer` | Agente comprador: carteira KMS, `Payer` (bloqueia antes de assinar), agente Bedrock, API autenticada (Cognito), Lambdas |
 | `packages/web` | Frontend React + Vite (login Cognito, chat, "Opções avançadas" com o teto) |
-| `packages/infra` | AWS CDK (TypeScript): API Gateway + Lambda, DynamoDB, Cognito, KMS, S3 + CloudFront |
+| `packages/infra` | AWS CDK (TypeScript): API Gateway + Lambda, DynamoDB, Cognito, KMS, site local por padrão (`-c webHosting=local`; opções `lambda` e `cloudfront` — a SCP da conta do desafio bloqueia CloudFront) |
 | `scripts/` | Deploy/destroy manuais, CLI, simulações (KPI e viabilidade), testes de acesso |
 | `docs/` | Passo a passo AWS, GitHub, viabilidade, apresentação, evidências |
 

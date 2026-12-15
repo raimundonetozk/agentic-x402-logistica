@@ -3,7 +3,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["**/node_modules/**", "**/dist/**", "**/cdk.out/**", "**/coverage/**", "packages/web/public/config.json"],
+    ignores: ["**/node_modules/**", "**/dist/**", "**/cdk.out/**", "**/.web-asset/**", "**/coverage/**", "packages/web/public/config.json"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

@@ -6,6 +6,8 @@
 #   bash scripts/deploy.sh
 #
 # Primeira vez na conta/região? Rode antes:  BOOTSTRAP=1 bash scripts/deploy.sh
+# CDKToolkit padrão quebrado na conta? Use um bootstrap próprio:  export CDK_QUALIFIER=x402lab
+# O site roda local (npm run web:config + npm run dev:web). Opções: export WEB_HOSTING=lambda | cloudfront
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -24,16 +26,25 @@ npm ci
 echo "▶ Verificando qualidade (lint + tipos + testes + build do frontend)…"
 npm run check
 
+QUAL=()
+DEPLOY_QUAL=()
+CTX=(-c "sellerPayTo=${SELLER_PAY_TO}")
+if [[ -n "${CDK_QUALIFIER:-}" ]]; then
+  QUAL=(--qualifier "${CDK_QUALIFIER}" --toolkit-stack-name "CDKToolkit-${CDK_QUALIFIER}")
+  DEPLOY_QUAL=(--toolkit-stack-name "CDKToolkit-${CDK_QUALIFIER}")
+  CTX+=(-c "@aws-cdk/core:bootstrapQualifier=${CDK_QUALIFIER}")
+fi
+if [[ -n "${WEB_HOSTING:-}" ]]; then CTX+=(-c "webHosting=${WEB_HOSTING}"); fi
+
 if [[ "${BOOTSTRAP:-0}" == "1" ]]; then
   echo "▶ cdk bootstrap (somente na primeira vez)…"
-  (cd packages/infra && npx cdk bootstrap "aws://${ACCOUNT_ID}/${CDK_DEFAULT_REGION}")
+  (cd packages/infra && npx cdk bootstrap "aws://${ACCOUNT_ID}/${CDK_DEFAULT_REGION}" "${QUAL[@]}" -c "sellerPayTo=${SELLER_PAY_TO}")
 fi
 
-CTX=(-c "sellerPayTo=${SELLER_PAY_TO}")
 if [[ -n "${ALERT_EMAIL:-}" ]]; then CTX+=(-c "alertEmail=${ALERT_EMAIL}"); fi
 
 echo "▶ cdk deploy…"
-(cd packages/infra && npx cdk deploy "${CTX[@]}" --require-approval broadening --outputs-file ../../cdk-outputs.json)
+(cd packages/infra && npx cdk deploy "${CTX[@]}" "${DEPLOY_QUAL[@]}" --require-approval broadening --outputs-file ../../cdk-outputs.json)
 
 echo
 echo "✔ Pronto. Endereços em cdk-outputs.json (ignorado pelo Git)."

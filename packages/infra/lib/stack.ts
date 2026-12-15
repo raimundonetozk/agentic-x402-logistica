@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -37,6 +38,14 @@ export interface LogisticaX402Props extends StackProps {
   bedrockModelId: string;
   alertEmail?: string;
   monthlyBudgetUsd: number;
+  /**
+   * Onde o frontend fica hospedado.
+   * - "local" (padrão): o site NÃO é hospedado; roda no computador (`npm run dev:web`) apontando para a
+   *   API implantada. Menos recursos, nada de CloudFront/S3.
+   * - "lambda": uma Lambda serve o site pelo mesmo API Gateway (sem CloudFront nem S3).
+   * - "cloudfront": S3 privado + CloudFront (a SCP da conta do desafio bloqueia).
+   */
+  webHosting: "local" | "lambda" | "cloudfront";
 }
 
 export class LogisticaX402Stack extends Stack {
@@ -182,65 +191,133 @@ export class LogisticaX402Stack extends Stack {
     table.grantReadWriteData(buyerFn);
     workerFn.grantInvoke(buyerFn); // a API só INVOCA o worker; não tem acesso ao KMS
 
-    /* -------------------------- frontend: S3 + CloudFront -------------------------- */
-    const siteBucket = new s3.Bucket(this, "SiteBucket", {
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      encryption: s3.BucketEncryption.S3_MANAGED,
-      enforceSSL: true,
-      removalPolicy: RemovalPolicy.DESTROY,
-      autoDeleteObjects: true,
-    });
-    const siteOrigin = origins.S3BucketOrigin.withOriginAccessControl(siteBucket);
-    const distribution = new cloudfront.Distribution(this, "Cdn", {
-      defaultRootObject: "index.html",
-      priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
-      defaultBehavior: {
-        origin: siteOrigin,
-        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
-      },
-      additionalBehaviors: {
-        "/config.json": {
+    /* ------------------------------ frontend ------------------------------ */
+    let buyerApi: apigw.HttpApi;
+    let webUrl: string;
+
+    if (props.webHosting === "cloudfront") {
+      const siteBucket = new s3.Bucket(this, "SiteBucket", {
+        blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+        encryption: s3.BucketEncryption.S3_MANAGED,
+        enforceSSL: true,
+        removalPolicy: RemovalPolicy.DESTROY,
+        autoDeleteObjects: true,
+      });
+      const siteOrigin = origins.S3BucketOrigin.withOriginAccessControl(siteBucket);
+      const distribution = new cloudfront.Distribution(this, "Cdn", {
+        defaultRootObject: "index.html",
+        priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
+        defaultBehavior: {
           origin: siteOrigin,
           viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-          cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+          cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
         },
-      },
-      errorResponses: [
-        { httpStatus: 403, responseHttpStatus: 200, responsePagePath: "/index.html", ttl: Duration.seconds(0) },
-        { httpStatus: 404, responseHttpStatus: 200, responsePagePath: "/index.html", ttl: Duration.seconds(0) },
-      ],
-    });
+        additionalBehaviors: {
+          "/config.json": {
+            origin: siteOrigin,
+            viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+            cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+          },
+        },
+        errorResponses: [
+          { httpStatus: 403, responseHttpStatus: 200, responsePagePath: "/index.html", ttl: Duration.seconds(0) },
+          { httpStatus: 404, responseHttpStatus: 200, responsePagePath: "/index.html", ttl: Duration.seconds(0) },
+        ],
+      });
 
-    const buyerApi = new apigw.HttpApi(this, "BuyerApi", {
-      apiName: "x402-logistica-buyer",
-      createDefaultStage: false,
-      defaultIntegration: new apigwInt.HttpLambdaIntegration("BuyerIntegration", buyerFn),
-      corsPreflight: {
-        allowOrigins: [`https://${distribution.distributionDomainName}`],
-        allowMethods: [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST, apigw.CorsHttpMethod.OPTIONS],
-        allowHeaders: ["authorization", "content-type"],
-        maxAge: Duration.hours(1),
-      },
-    });
-    new apigw.HttpStage(this, "BuyerStage", { httpApi: buyerApi, autoDeploy: true, throttle });
+      buyerApi = new apigw.HttpApi(this, "BuyerApi", {
+        apiName: "x402-logistica-buyer",
+        createDefaultStage: false,
+        defaultIntegration: new apigwInt.HttpLambdaIntegration("BuyerIntegration", buyerFn),
+        corsPreflight: {
+          allowOrigins: [`https://${distribution.distributionDomainName}`],
+          allowMethods: [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST, apigw.CorsHttpMethod.OPTIONS],
+          allowHeaders: ["authorization", "content-type"],
+          maxAge: Duration.hours(1),
+        },
+      });
+      new apigw.HttpStage(this, "BuyerStage", { httpApi: buyerApi, autoDeploy: true, throttle });
 
-    new s3deploy.BucketDeployment(this, "DeploySite", {
-      destinationBucket: siteBucket,
-      distribution,
-      distributionPaths: ["/*"],
-      sources: [
-        s3deploy.Source.asset(path.join(REPO_ROOT, "packages/web/dist")),
-        // Por último: sobrescreve o config.json de exemplo com os valores reais desta stack.
-        s3deploy.Source.jsonData("config.json", {
-          region: this.region,
-          userPoolId: userPool.userPoolId,
-          clientId: userPoolClient.userPoolClientId,
-          buyerApiUrl: buyerApi.apiEndpoint,
-          sellerUrl: sellerApi.apiEndpoint,
-        }),
-      ],
-    });
+      new s3deploy.BucketDeployment(this, "DeploySite", {
+        destinationBucket: siteBucket,
+        distribution,
+        distributionPaths: ["/*"],
+        sources: [
+          s3deploy.Source.asset(path.join(REPO_ROOT, "packages/web/dist")),
+          // Por último: sobrescreve o config.json de exemplo com os valores reais desta stack.
+          s3deploy.Source.jsonData("config.json", {
+            region: this.region,
+            userPoolId: userPool.userPoolId,
+            clientId: userPoolClient.userPoolClientId,
+            buyerApiUrl: buyerApi.apiEndpoint,
+            sellerUrl: sellerApi.apiEndpoint,
+          }),
+        ],
+      });
+      webUrl = `https://${distribution.distributionDomainName}`;
+    } else if (props.webHosting === "local") {
+      // Site local: só a API do agente; o navegador em localhost:5173 (Vite) é a única origem liberada no CORS.
+      buyerApi = new apigw.HttpApi(this, "BuyerApi", {
+        apiName: "x402-logistica-buyer",
+        createDefaultStage: false,
+        defaultIntegration: new apigwInt.HttpLambdaIntegration("BuyerIntegration", buyerFn),
+        corsPreflight: {
+          allowOrigins: ["http://localhost:5173", "http://127.0.0.1:5173"],
+          allowMethods: [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST, apigw.CorsHttpMethod.OPTIONS],
+          allowHeaders: ["authorization", "content-type"],
+          maxAge: Duration.hours(1),
+        },
+      });
+      new apigw.HttpStage(this, "BuyerStage", { httpApi: buyerApi, autoDeploy: true, throttle });
+      webUrl = "http://localhost:5173 (rode: npm run dev:web)";
+    } else {
+      // Sem CloudFront/S3: o site é servido por uma Lambda no MESMO API Gateway da API do agente
+      // (mesma origem → sem CORS no navegador).
+      const webDist = path.join(REPO_ROOT, "packages/web/dist");
+      if (!fs.existsSync(path.join(webDist, "index.html"))) {
+        throw new Error("Frontend não construído. Rode `npm run build -w @x402-logistica/web` (ou `npm run build`) antes do cdk.");
+      }
+      const staging = path.join(here, "../.web-asset");
+      fs.rmSync(staging, { recursive: true, force: true });
+      fs.mkdirSync(staging, { recursive: true });
+      fs.copyFileSync(path.join(here, "../web-handler/index.mjs"), path.join(staging, "index.mjs"));
+      fs.cpSync(webDist, path.join(staging, "site"), { recursive: true });
+      fs.rmSync(path.join(staging, "site/config.json"), { force: true }); // o /config.json é gerado em tempo de execução
+
+      const webFn = new lambda.Function(this, "WebFn", {
+        runtime: lambda.Runtime.NODEJS_22_X,
+        architecture: lambda.Architecture.ARM_64,
+        handler: "index.handler",
+        code: lambda.Code.fromAsset(staging),
+        memorySize: 256,
+        timeout: Duration.seconds(10),
+        logGroup: new logs.LogGroup(this, "WebFnLogs", { retention: logs.RetentionDays.ONE_WEEK, removalPolicy: RemovalPolicy.DESTROY }),
+        environment: {
+          USER_POOL_ID: userPool.userPoolId,
+          USER_POOL_CLIENT_ID: userPoolClient.userPoolClientId,
+          SELLER_URL: sellerApi.apiEndpoint,
+        },
+      });
+
+      buyerApi = new apigw.HttpApi(this, "BuyerApi", {
+        apiName: "x402-logistica-buyer",
+        createDefaultStage: false,
+        // Rota padrão = site (GET/HEAD). As rotas da API do agente são listadas explicitamente abaixo.
+        defaultIntegration: new apigwInt.HttpLambdaIntegration("WebIntegration", webFn),
+        corsPreflight: {
+          allowOrigins: ["http://localhost:5173"], // só para `npm run dev -w @x402-logistica/web`
+          allowMethods: [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST, apigw.CorsHttpMethod.OPTIONS],
+          allowHeaders: ["authorization", "content-type"],
+          maxAge: Duration.hours(1),
+        },
+      });
+      const buyerIntegration = new apigwInt.HttpLambdaIntegration("BuyerIntegration", buyerFn);
+      for (const route of ["/health", "/config", "/tasks", "/tasks/{proxy+}"]) {
+        buyerApi.addRoutes({ path: route, methods: [apigw.HttpMethod.ANY], integration: buyerIntegration });
+      }
+      new apigw.HttpStage(this, "BuyerStage", { httpApi: buyerApi, autoDeploy: true, throttle });
+      webUrl = buyerApi.apiEndpoint;
+    }
 
     /* ------------------------ alerta de custo (opcional) ------------------------ */
     if (props.alertEmail) {
@@ -264,7 +341,7 @@ export class LogisticaX402Stack extends Stack {
 
     /* -------------------------------- saídas -------------------------------- */
     const out = (name: string, value: string, description: string) => new CfnOutput(this, name, { value, description });
-    out("WebUrl", `https://${distribution.distributionDomainName}`, "Frontend (CloudFront)");
+    out("WebUrl", webUrl, props.webHosting === "cloudfront" ? "Frontend (CloudFront)" : props.webHosting === "lambda" ? "Frontend (Lambda + API Gateway)" : "Frontend local (Vite)");
     out("BuyerApiUrl", buyerApi.apiEndpoint, "API autenticada do agente (buyer)");
     out("SellerUrl", sellerApi.apiEndpoint, "API vendedora (x402) — rotas pagas e /ofertas gratuito");
     out("UserPoolId", userPool.userPoolId, "Cognito User Pool");

@@ -66,7 +66,7 @@ git add packages/web
 git commit -m "feat(web): frontend com login Cognito, chat e opções avançadas de teto"
 
 git add packages/infra scripts
-git commit -m "feat(infra): stack CDK (API Gateway, Lambda, KMS, Cognito, CloudFront) e scripts de deploy manual"
+git commit -m "feat(infra): stack CDK (API Gateway, Lambda, KMS, Cognito, site em Lambda) e scripts de deploy manual"
 
 git add .github
 git commit -m "ci: workflow de validação (lint, tipos, testes, build, synth) sem deploy"
