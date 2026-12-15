@@ -11,9 +11,9 @@
   "dependencies": {
     "@hono/node-server": "^1.13.0",
     "@x402-logistica/shared": "*",
-    "@x402/core": "^2.0.0",
-    "@x402/evm": "^2.0.0",
-    "@x402/hono": "^2.0.0",
+    "@x402/core": "^2.34.0",
+    "@x402/evm": "^2.34.0",
+    "@x402/hono": "^2.34.0",
     "hono": "^4.6.0"
   }
 }
