@@ -1,0 +1,184 @@
+
+> agentic-x402-logistica@1.0.0 probe:402
+> tsx scripts/probe-402.ts
+
+
+== Ofertas publicadas GRATUITAMENTE (GET https://w6hbrpzzlk.execute-api.us-east-1.amazonaws.com/ofertas) ==
+HTTP 200
+{
+  "versao": 1,
+  "rede": "eip155:84532",
+  "ativo": {
+    "simbolo": "USDC (teste)",
+    "endereco": "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+  },
+  "recebedor": "0xA10A566b36Cc3f62142222a2AFD94Ef26ee5621d",
+  "ofertas": [
+    {
+      "id": "rede-economica",
+      "metodo": "POST",
+      "caminho": "/rede-economica/cotacoes",
+      "precoUsdc": "0.01",
+      "titulo": "Rede econômica — cotações por rota, peso e volume",
+      "descricao": "Preços (R$) e prazos em dias de três transportadoras econômicas. Útil para entregas flexíveis.",
+      "cobertura": "Todas as cidades da malha (10 cidades).",
+      "limiteMinimo": "Prazo mínimo de 2 dias entre o fim da coleta e a entrega.",
+      "atualizacao": "Tabela atualizada diariamente."
+    },
+    {
+      "id": "rede-expressa",
+      "metodo": "POST",
+      "caminho": "/rede-expressa/cotacoes",
+      "precoUsdc": "0.03",
+      "titulo": "Rede expressa — cotações com janela de coleta e hora prevista",
+      "descricao": "Preços (R$), janela de coleta e data/hora prevista de entrega de três transportadoras expressas. Útil quando há horário-limite.",
+      "cobertura": "Malha expressa: 9 cidades (não atende Cuiabá/CGB).",
+      "limiteMinimo": "Entrega a partir de ~4 horas após a coleta, conforme a distância.",
+      "atualizacao": "Tempo real (calculado no momento da consulta)."
+    },
+    {
+      "id": "pontualidade",
+      "metodo": "GET",
+      "caminho": "/historico/pontualidade",
+      "precoUsdc": "0.02",
+      "titulo": "Histórico de pontualidade por transportadora e rota",
+      "descricao": "Percentual de entregas no prazo, período e tamanho da amostra, por transportadora em uma rota (parâmetros: origem, destino).",
+      "cobertura": "Todas as transportadoras (econômicas e expressas) nas rotas da malha.",
+      "limiteMinimo": "Amostra dos últimos 90 dias.",
+      "atualizacao": "Atualizado semanalmente."
+    }
+  ],
+  "cidades": [
+    {
+      "codigo": "CGR",
+      "nome": "Campina Grande",
+      "redeExpressa": true
+    },
+    {
+      "codigo": "JPA",
+      "nome": "João Pessoa",
+      "redeExpressa": true
+    },
+    {
+      "codigo": "REC",
+      "nome": "Recife",
+      "redeExpressa": true
+    },
+    {
+      "codigo": "NAT",
+      "nome": "Natal",
+      "redeExpressa": true
+    },
+    {
+      "codigo": "FOR",
+      "nome": "Fortaleza",
+      "redeExpressa": true
+    },
+    {
+      "codigo": "SSA",
+      "nome": "Salvador",
+      "redeExpressa": true
+    },
+    {
+      "codigo": "BSB",
+      "nome": "Brasília",
+      "redeExpressa": true
+    },
+    {
+      "codigo": "SAO",
+      "nome": "São Paulo",
+      "redeExpressa": true
+    },
+    {
+      "codigo": "CWB",
+      "nome": "Curitiba",
+      "redeExpressa": true
+    },
+    {
+      "codigo": "CGB",
+      "nome": "Cuiabá",
+      "redeExpressa": false
+    }
+  ]
+}
+
+== POST /rede-economica/cotacoes sem pagamento ==
+HTTP 402
+PAYMENT-REQUIRED (decodificado):
+{
+  "x402Version": 2,
+  "error": "Payment required",
+  "resource": {
+    "url": "https://w6hbrpzzlk.execute-api.us-east-1.amazonaws.com/rede-economica/cotacoes",
+    "description": "Rede econômica — cotações por rota, peso e volume",
+    "mimeType": "application/json"
+  },
+  "accepts": [
+    {
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "amount": "10000",
+      "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "payTo": "0xA10A566b36Cc3f62142222a2AFD94Ef26ee5621d",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "name": "USDC",
+        "version": "2"
+      }
+    }
+  ]
+}
+
+== POST /rede-expressa/cotacoes sem pagamento ==
+HTTP 402
+PAYMENT-REQUIRED (decodificado):
+{
+  "x402Version": 2,
+  "error": "Payment required",
+  "resource": {
+    "url": "https://w6hbrpzzlk.execute-api.us-east-1.amazonaws.com/rede-expressa/cotacoes",
+    "description": "Rede expressa — cotações com janela de coleta e hora prevista",
+    "mimeType": "application/json"
+  },
+  "accepts": [
+    {
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "amount": "30000",
+      "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "payTo": "0xA10A566b36Cc3f62142222a2AFD94Ef26ee5621d",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "name": "USDC",
+        "version": "2"
+      }
+    }
+  ]
+}
+
+== GET /historico/pontualidade sem pagamento ==
+HTTP 402
+PAYMENT-REQUIRED (decodificado):
+{
+  "x402Version": 2,
+  "error": "Payment required",
+  "resource": {
+    "url": "https://w6hbrpzzlk.execute-api.us-east-1.amazonaws.com/historico/pontualidade?origem=CGR&destino=REC",
+    "description": "Histórico de pontualidade por transportadora e rota",
+    "mimeType": "application/json"
+  },
+  "accepts": [
+    {
+      "scheme": "exact",
+      "network": "eip155:84532",
+      "amount": "20000",
+      "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+      "payTo": "0xA10A566b36Cc3f62142222a2AFD94Ef26ee5621d",
+      "maxTimeoutSeconds": 300,
+      "extra": {
+        "name": "USDC",
+        "version": "2"
+      }
+    }
+  ]
+}
