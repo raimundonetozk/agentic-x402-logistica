@@ -50,7 +50,7 @@ npm run check     # lint + tipos + testes (63) + build
 ### Pull Request com workflow
 Todo código entra por Pull Request e o **GitHub Actions** (`.github/workflows/ci.yml`) roda lint, tipos, testes, build do frontend, `cdk synth` e varredura de segredos — **sem credenciais AWS e sem deploy**. Passo a passo de repositório, proteção da `main` e fluxo de PR: [`docs/GITHUB.md`](docs/GITHUB.md).
 
-- PR de exemplo com o workflow verde: **LINK-DO-PR-AQUI** *(preencher após abrir o PR)*
+- PR de exemplo com o workflow verde: https://github.com/raimundonetozk/agentic-x402-logistica/pull/9
 
 ### Deploy manual na AWS (CDK)
 > O deploy **não** é feito por CI/CD (nem por botão ou aprovação): é executado no terminal por quem tem credenciais.
